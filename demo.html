@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroPulse - דמו אינטראקטיבי</title>
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<!-- הפונט מוגש מאותו דומיין: קודם הוא הגיע מ-fonts.googleapis.com
+     שמפנה ל-fonts.gstatic.com, כלומר שני חיבורים נוספים (DNS+TCP+TLS)
+     לפני שאות אחת נצבעת. גרסת ה-variable מכסה את כל המשקלים בקובץ אחד. -->
+<link rel="preload" href="assets/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Heebo';font-style:normal;font-weight:100 900;font-display:swap;
+  src:url(assets/heebo-hebrew.woff2) format('woff2');
+  unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:100 900;font-display:swap;
+  src:url(assets/heebo-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,
+  U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
+:root{
+  --brand:#063970;--brand-2:#0a4f96;--brand-light:#e8f1fb;
+  --accent:#12b981;--accent-ink:#0b8a61;--accent-soft:#e6f7f0;--warn:#ef5350;--warn-soft:#fdecec;
+  --ink:#0e1b2c;--muted:#5f7086;--line:#e5ebf2;--bg:#f4f7fb;
+  --shadow:0 20px 50px -22px rgba(6,57,112,.35);--shadow-sm:0 10px 26px -16px rgba(6,57,112,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Heebo',system-ui,sans-serif;background:#0a1626;color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:26px}
+.stage{width:100%;max-width:1120px}
+.stage-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;color:#cdd8e6}
+.stage-head .t{display:flex;align-items:center;gap:10px;font-weight:700}
+.stage-head .t .mark{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:9px;padding:3px}
+.controls{display:flex;gap:10px;align-items:center}
+.tour-btn{border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:.92rem;padding:10px 18px;border-radius:11px;background:var(--accent);color:#fff;display:flex;gap:8px;align-items:center;transition:.2s}
+.tour-btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px -8px rgba(18,185,129,.6)}
+.tour-btn.stop{background:var(--warn)}
+.hint{color:#8296ad;font-size:.82rem}
+.back-site{color:#cdd8e6;font-weight:600;font-size:.88rem;text-decoration:none;padding:9px 14px;border:1px solid rgba(255,255,255,.22);border-radius:11px;transition:.2s}
+.back-site:hover{background:rgba(255,255,255,.1);color:#fff}
+
+/* app frame */
+.app{background:var(--bg);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:220px 1fr;height:660px;position:relative}
+.browserbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:11px 16px;background:#eef2f7;border-bottom:1px solid var(--line)}
+.browserbar i{width:11px;height:11px;border-radius:50%;background:#d5dde6}
+.browserbar i:nth-child(1){background:#ff6058}.browserbar i:nth-child(2){background:#ffbd2e}.browserbar i:nth-child(3){background:#28c840}
+.browserbar .url{margin-inline-start:auto;font-size:.74rem;color:#8496a8;background:#fff;border:1px solid var(--line);padding:4px 14px;border-radius:8px}
+
+/* sidebar */
+.side{background:var(--brand);color:rgba(255,255,255,.72);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+.side .brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;font-size:1.15rem;margin-bottom:22px;padding:0 6px}
+.side .brand .mark{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:9px;padding:4px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;cursor:pointer;font-weight:600;font-size:.95rem;transition:.18s;position:relative}
+.nav-item .ic{width:22px;text-align:center;font-size:1.05rem}
+.nav-item:hover{background:rgba(255,255,255,.09);color:#fff}
+.nav-item.active{background:#fff;color:var(--brand);font-weight:700;box-shadow:var(--shadow-sm)}
+.nav-item .badge{margin-inline-start:auto;background:var(--warn);color:#fff;font-size:.7rem;font-weight:800;min-width:20px;height:20px;border-radius:999px;display:grid;place-items:center;padding:0 5px}
+.side .sp{margin-top:auto}
+.side .user{display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid rgba(255,255,255,.14);margin-top:14px}
+.side .user .av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#0e9e6e);display:grid;place-items:center;color:#fff;font-weight:800}
+.side .user small{display:block;color:rgba(255,255,255,.55);font-size:.72rem}
+
+/* main */
+.main{overflow-y:auto;position:relative}
+.topbar{position:sticky;top:0;z-index:5;background:rgba(244,247,251,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:16px 26px;display:flex;align-items:center;justify-content:space-between}
+.topbar h1{font-size:1.25rem;font-weight:800}
+.topbar .sub{color:var(--muted);font-size:.85rem;margin-top:2px}
+.topbar .live{font-size:.72rem;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);padding:6px 13px;border-radius:999px}
+.pad{padding:24px 26px}
+
+/* screens */
+.screen{display:none;animation:fade .45s ease}
+.screen.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* generic pieces */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px 18px;transition:.2s}
+.kpi:hover{transform:translateY(-3px);box-shadow:var(--shadow-sm)}
+.kpi .lbl{font-size:.78rem;color:var(--muted);font-weight:600;margin-bottom:6px}
+.kpi .val{font-size:1.6rem;font-weight:800;line-height:1}
+.kpi .val small{font-size:.7rem;color:var(--muted)}
+.kpi .delta{font-size:.74rem;font-weight:700;margin-top:7px;display:inline-flex;gap:4px}
+.up{color:var(--accent-ink)}.down{color:var(--warn)}
+.row{display:grid;gap:14px}
+.g-2{grid-template-columns:1.6fr 1fr}
+.g-2b{grid-template-columns:1fr 1fr}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h3{font-size:.98rem;font-weight:800;margin-bottom:2px}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.panel .ph small{color:var(--muted);font-size:.78rem}
+.tag{font-size:.72rem;font-weight:700;padding:4px 11px;border-radius:999px}
+.tag.g{color:var(--accent-ink);background:var(--accent-soft)}
+.tag.b{color:var(--brand);background:var(--brand-light)}
+
+/* bars */
+.bars{display:flex;align-items:flex-end;gap:12px;height:170px;padding-top:8px}
+.bars .col{flex:1;display:grid;grid-template-rows:1fr auto;align-items:end;gap:7px;height:100%}
+.bars .cl{text-align:center}
+.bars .bar{width:100%;border-radius:7px 7px 0 0;background:linear-gradient(var(--brand),var(--brand-2));transition:height 1s cubic-bezier(.2,.8,.2,1)}
+.bars .bar.acc{background:linear-gradient(var(--accent),#0e9e6e)}
+.bars .cl{font-size:.72rem;color:var(--muted);font-weight:600}
+.donut{width:150px;height:150px;margin:10px auto;border-radius:50%;background:conic-gradient(var(--accent) 0 68%,var(--brand) 68% 88%,#e0e8f0 88% 100%);display:grid;place-items:center}
+.donut::after{content:"98.2%";width:96px;height:96px;background:#fff;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.2rem}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:.82rem;color:var(--muted);font-weight:600;margin-top:6px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend .dot{width:11px;height:11px;border-radius:3px}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{text-align:right;font-size:.74rem;color:var(--muted);font-weight:700;padding:11px 14px;background:#f2f5f9}
+th:first-child{border-radius:0 10px 0 0}th:last-child{border-radius:10px 0 0 0}
+td{padding:12px 14px;border-top:1px solid var(--line);font-weight:600}
+tr:hover td{background:#f8fbff}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.82rem}
+.st.ok{color:var(--accent-ink)}.st.warn{color:var(--warn)}
+.st .d{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+/* line chart */
+.linechart{width:100%;height:190px}
+
+/* reports list */
+.rep{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:13px;margin-bottom:10px;background:#fff;transition:.18s;cursor:pointer}
+.rep:hover{border-color:var(--brand);transform:translateX(-4px)}
+.rep .ic{width:44px;height:44px;border-radius:12px;background:var(--brand-light);color:var(--brand);display:grid;place-items:center;font-size:1.2rem;flex:none}
+.rep b{display:block;font-size:.98rem}
+.rep span{color:var(--muted);font-size:.8rem}
+.rep .dl{margin-inline-start:auto;color:var(--brand);font-weight:700;font-size:.85rem;background:var(--brand-light);padding:7px 15px;border-radius:10px}
+
+/* alerts */
+.alert{display:flex;gap:14px;padding:15px 17px;border-radius:14px;margin-bottom:12px;border:1px solid var(--line);background:#fff;align-items:flex-start}
+.alert.hi{border-color:#f6c6c6;background:var(--warn-soft)}
+.alert .ai{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+.alert.hi .ai{background:var(--warn)}
+.alert.md .ai{background:#f5a623}
+.alert.lo .ai{background:var(--accent)}
+.alert b{font-size:.96rem}
+.alert p{color:var(--muted);font-size:.84rem;margin-top:2px}
+.alert .when{margin-inline-start:auto;color:var(--muted);font-size:.76rem;white-space:nowrap;font-weight:600}
+
+/* insights */
+.ins-head{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,var(--brand),#04294f);color:#fff;border-radius:16px;padding:16px 20px;margin-bottom:18px}
+.ins-head .spark{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:1.3rem;flex:none}
+.ins-head b{font-size:1.02rem}
+.ins-head p{color:rgba(255,255,255,.75);font-size:.85rem;margin-top:2px}
+.ins-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.insight{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;position:relative;overflow:hidden;transition:.2s}
+.insight:hover{transform:translateY(-4px);box-shadow:var(--shadow-sm)}
+.insight::before{content:"";position:absolute;top:0;right:0;width:5px;height:100%}
+.insight.predict::before{background:#8b5cf6}
+.insight.opp::before{background:var(--accent)}
+.insight.warn::before{background:var(--warn)}
+.insight.pattern::before{background:#f5a623}
+.insight .ihead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.insight .itype{font-size:.7rem;font-weight:800;padding:4px 11px;border-radius:999px}
+.itype.predict{color:#8b5cf6;background:#f1ecfd}
+.itype.opp{color:var(--accent-ink);background:var(--accent-soft)}
+.itype.warn{color:var(--warn);background:var(--warn-soft)}
+.itype.pattern{color:#c77f0a;background:#fdf3e2}
+.insight .conf{margin-inline-start:auto;font-size:.72rem;color:var(--muted);font-weight:600}
+.insight h3{font-size:1.02rem;font-weight:800;margin-bottom:6px}
+.insight p{color:var(--muted);font-size:.88rem;line-height:1.55}
+.insight .impact{display:inline-block;margin-top:10px;font-size:.8rem;font-weight:700;color:var(--ink);background:#f2f5f9;border-radius:9px;padding:6px 12px}
+.insight .act{display:flex;gap:8px;margin-top:12px}
+.insight .act button{border:none;font-family:inherit;cursor:pointer;font-weight:700;font-size:.8rem;padding:8px 14px;border-radius:10px;transition:.18s}
+.insight .act .go{background:var(--brand);color:#fff}.insight .act .go:hover{background:var(--brand-2)}
+.insight .act .dis{background:#fff;border:1px solid var(--line);color:var(--muted)}.insight .act .dis:hover{border-color:var(--muted)}
+
+/* tour overlay */
+.tourtip{position:absolute;z-index:40;background:var(--ink);color:#fff;padding:14px 16px;border-radius:13px;max-width:270px;box-shadow:0 20px 40px -12px rgba(0,0,0,.5);font-size:.88rem;line-height:1.5;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
+.tourtip.show{opacity:1;transform:none}
+.tourtip b{color:var(--accent);display:block;margin-bottom:3px}
+.tourtip .step{font-size:.72rem;color:#8fa3ba;margin-top:8px}
+.tourtip::after{content:"";position:absolute;bottom:-7px;right:30px;width:14px;height:14px;background:var(--ink);transform:rotate(45deg)}
+.spot{position:absolute;z-index:35;border:3px solid var(--accent);border-radius:14px;box-shadow:0 0 0 9999px rgba(10,22,38,.55);transition:.4s cubic-bezier(.2,.8,.2,1);pointer-events:none;opacity:0}
+.spot.show{opacity:1}
+.progress{position:absolute;top:0;right:0;left:0;height:4px;background:rgba(18,185,129,.2);z-index:41;display:none}
+.progress .fill{height:100%;background:var(--accent);width:0}
+
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tbl-scroll table{min-width:640px}
+@media(max-width:820px){
+  .app{grid-template-columns:1fr;height:auto}
+  .side{flex-direction:row;flex-wrap:wrap;gap:4px}.side .brand{width:100%}.side .sp,.side .user{display:none}
+  .nav-item{justify-content:center;padding:9px 12px;font-size:.88rem}
+  .kpis{grid-template-columns:repeat(2,1fr)}.g-2,.g-2b{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  body{padding:12px}
+  .stage-head{flex-wrap:wrap;gap:10px}
+  .stage-head .t{font-size:.98rem}
+  .hint{display:none}
+  .tour-btn{padding:8px 14px;font-size:.85rem}
+  .back-site{padding:7px 12px;font-size:.82rem}
+  .nav-item{flex:1;padding:9px 6px}.nav-item span:not(.ic){display:none}
+  .pad{padding:16px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage-head">
+    <div class="t"><img class="mark" src="assets/logo-mark.png" alt=""> AgroPulse - דמו אינטראקטיבי</div>
+    <div class="controls">
+      <span class="hint">לחצו על התפריט כדי לנווט, או הפעילו סיור אוטומטי</span>
+      <button class="tour-btn" id="tourBtn">▶ הפעל סיור</button>
+      <a href="index.html" class="back-site">→ חזרה לאתר</a>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <div class="progress" id="progress"><div class="fill" id="progFill"></div></div>
+    <div class="browserbar"><i></i><i></i><i></i><span class="url" id="url">app.agropulse.io/dashboard</span></div>
+
+    <!-- SIDEBAR -->
+    <aside class="side">
+      <div class="brand"><img class="mark" src="assets/logo-mark.png" alt=""> AgroPulse</div>
+      <div class="nav-item active" data-screen="dashboard" data-url="dashboard"><span class="ic">▦</span><span>סקירה כללית</span></div>
+      <div class="nav-item" data-screen="flocks" data-url="flocks"><span class="ic">🐔</span><span>מעקב להקות</span></div>
+      <div class="nav-item" data-screen="analysis" data-url="analytics"><span class="ic">📈</span><span>ניתוח ביצועים</span></div>
+      <div class="nav-item" data-screen="reports" data-url="reports"><span class="ic">📄</span><span>דוחות</span></div>
+      <div class="nav-item" data-screen="insights" data-url="insights"><span class="ic">💡</span><span>תובנות חכמות</span><span class="badge" style="background:var(--accent)">7</span></div>
+      <div class="nav-item" data-screen="alerts" data-url="alerts"><span class="ic">🔔</span><span>התראות</span><span class="badge">3</span></div>
+      <div class="sp"></div>
+      <div class="nav-item" data-screen="dashboard" data-url="settings"><span class="ic">⚙</span><span>הגדרות</span></div>
+      <div class="user"><span class="av">מ</span><div><b style="color:#fff;font-size:.86rem">מנהל החווה</b><small>עוף העמק</small></div></div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main" id="main">
+      <!-- DASHBOARD -->
+      <section class="screen show" id="s-dashboard">
+        <div class="topbar"><div><h1>סקירת חווה · מרכז הבקרה</h1><div class="sub">יום שישי, 10 ביולי 2026 · 6 להקות פעילות</div></div><span class="live">● עדכון חי</span></div>
+        <div class="pad">
+          <div class="kpis" id="kpiwrap">
+            <div class="kpi"><div class="lbl">שרידות ממוצעת</div><div class="val">98.2<small>%</small></div><div class="delta up">▲ 1.4% מהמחזור הקודם</div></div>
+            <div class="kpi"><div class="lbl">משקל ממוצע</div><div class="val">2,340<small> ג'</small></div><div class="delta up">▲ 3.1%</div></div>
+            <div class="kpi"><div class="lbl">יחס המרת מזון</div><div class="val">1.58</div><div class="delta up">▲ טוב מהיעד</div></div>
+            <div class="kpi"><div class="lbl">התראות פתוחות</div><div class="val">3</div><div class="delta down">▼ נדרש טיפול</div></div>
+          </div>
+          <div class="row g-2">
+            <div class="panel">
+              <div class="ph"><div><h3>גדילת משקל לפי שבוע</h3><small>ממוצע כלל הלהקות מול יעד</small></div><span class="tag g">+3.1% מעל היעד</span></div>
+              <div class="bars">
+                <div class="col"><div class="bar" style="height:34%"></div><div class="cl">ש1</div></div>
+                <div class="col"><div class="bar" style="height:47%"></div><div class="cl">ש2</div></div>
+                <div class="col"><div class="bar" style="height:56%"></div><div class="cl">ש3</div></div>
+                <div class="col"><div class="bar" style="height:66%"></div><div class="cl">ש4</div></div>
+                <div class="col"><div class="bar acc" style="height:79%"></div><div class="cl">ש5</div></div>
+                <div class="col"><div class="bar acc" style="height:89%"></div><div class="cl">ש6</div></div>
+                <div class="col"><div class="bar acc" style="height:100%"></div><div class="cl">ש7</div></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="ph"><div><h3>אחידות להקה</h3><small>פילוח משקלים</small></div></div>
+              <div class="donut"></div>
+              <div class="legend">
+                <span><span class="dot" style="background:var(--accent)"></span> בטווח היעד - 68%</span>
+                <span><span class="dot" style="background:var(--brand)"></span> קרוב ליעד - 20%</span>
+                <span><span class="dot" style="background:#e0e8f0"></span> חריגה - 12%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FLOCKS -->
+      <section class="screen" id="s-flocks">
+        <div class="topbar"><div><h1>מעקב להקות</h1><div class="sub">כל הלהקות הפעילות בחווה</div></div><span class="tag b">6 להקות פעילות</span></div>
+        <div class="pad">
+          <div class="panel" style="padding:6px">
+            <div class="tbl-scroll">
+            <table>
+              <thead><tr><th>להקה / לול</th><th>ענף</th><th>גיל</th><th>מס' עופות</th><th>שרידות</th><th>משקל ממוצע</th><th>סטטוס</th></tr></thead>
+              <tbody>
+                <tr><td>לול 1</td><td>פטם</td><td>32 ימים</td><td>24,800</td><td>98.6%</td><td>2,410 ג'</td><td><span class="st ok"><span class="d"></span>תקין</span></td></tr>
+                <tr><td>לול 2</td><td>פטם</td><td>28 ימים</td><td>25,100</td><td>97.9%</td><td>2,180 ג'</td><td><span class="st ok"><span class="d"></span>תקין</span></td></tr>
+                <tr><td>לול 4</td><td>פטם</td><td>21 ימים</td><td>24,300</td><td>95.1%</td><td>1,640 ג'</td><td><span class="st warn"><span class="d"></span>חריגה</span></td></tr>
+                <tr><td>לול 5</td><td>רבייה</td><td>18 שבועות</td><td>9,200</td><td>99.0%</td><td>-</td><td><span class="st ok"><span class="d"></span>תקין</span></td></tr>
+                <tr><td>לול 7</td><td>פרגיות</td><td>14 ימים</td><td>26,500</td><td>99.1%</td><td>410 ג'</td><td><span class="st ok"><span class="d"></span>תקין</span></td></tr>
+                <tr><td>לול 9</td><td>פטם</td><td>35 ימים</td><td>23,900</td><td>98.3%</td><td>2,620 ג'</td><td><span class="st ok"><span class="d"></span>מוכן לשיווק</span></td></tr>
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYSIS -->
+      <section class="screen" id="s-analysis">
+        <div class="topbar"><div><h1>ניתוח ביצועים</h1><div class="sub">השוואת מדדים מול יעד ומחזורים קודמים</div></div><span class="tag g">מגמה חיובית</span></div>
+        <div class="pad">
+          <div class="row g-2b" style="margin-bottom:14px">
+            <div class="panel">
+              <div class="ph"><div><h3>מגמת משקל - מחזור נוכחי מול יעד</h3><small>גרם לעוף לאורך זמן</small></div></div>
+              <svg class="linechart" viewBox="0 0 340 180" preserveAspectRatio="none">
+                <line x1="0" y1="45" x2="340" y2="45" stroke="#eef2f7"/><line x1="0" y1="90" x2="340" y2="90" stroke="#eef2f7"/><line x1="0" y1="135" x2="340" y2="135" stroke="#eef2f7"/>
+                <polyline fill="none" stroke="#12b981" stroke-width="3" points="0,150 48,132 96,116 144,96 192,74 240,50 288,30 340,14"/>
+                <polyline fill="none" stroke="#063970" stroke-width="2.5" stroke-dasharray="5 5" points="0,154 48,140 96,124 144,106 192,86 240,64 288,44 340,26"/>
+                <circle cx="340" cy="14" r="4" fill="#12b981"/>
+              </svg>
+              <div class="legend" style="flex-direction:row;gap:22px"><span><span class="dot" style="background:var(--accent)"></span> בפועל</span><span><span class="dot" style="background:var(--brand)"></span> יעד</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><div><h3>יחס המרת מזון (FCR)</h3><small>נמוך = יעיל יותר</small></div></div>
+              <div class="bars" style="height:150px">
+                <div class="col"><div class="bar" style="height:90%"></div><div class="cl">מ׳ 125</div></div>
+                <div class="col"><div class="bar" style="height:82%"></div><div class="cl">מ׳ 126</div></div>
+                <div class="col"><div class="bar" style="height:78%"></div><div class="cl">מ׳ 127</div></div>
+                <div class="col"><div class="bar acc" style="height:70%"></div><div class="cl">מ׳ 128</div></div>
+              </div>
+              <div style="margin-top:10px;font-size:.82rem;color:var(--muted);font-weight:600">שיפור של 22% בהמרת המזון על פני 4 מחזורים.</div>
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="lbl">תמותה מצטברת</div><div class="val">1.8<small>%</small></div><div class="delta up">▼ נמוך מהממוצע</div></div>
+            <div class="kpi"><div class="lbl">צריכת מזון</div><div class="val">3,690<small> ט'</small></div><div class="delta up">בטווח התקין</div></div>
+            <div class="kpi"><div class="lbl">אחידות</div><div class="val">88<small>%</small></div><div class="delta up">▲ 4%</div></div>
+            <div class="kpi"><div class="lbl">ימים לשיווק</div><div class="val">3</div><div class="delta">לול 9</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="screen" id="s-reports">
+        <div class="topbar"><div><h1>דוחות</h1><div class="sub">הפקה מהירה של דוחות מותאמים</div></div><span class="tag b">12 תבניות</span></div>
+        <div class="pad">
+          <div class="rep"><span class="ic">📊</span><div><b>דוח סיכום מחזור - לול 9</b><span>שרידות, משקל, המרה ורווחיות · מחזור 128</span></div><span class="dl">הורדה ↓</span></div>
+          <div class="rep"><span class="ic">🐔</span><div><b>דוח ביצועי להקות שבועי</b><span>כל הלהקות הפעילות · שבוע 28</span></div><span class="dl">הורדה ↓</span></div>
+          <div class="rep"><span class="ic">🥣</span><div><b>דוח צריכת מזון</b><span>פילוח יומי לפי לול · יולי 2026</span></div><span class="dl">הורדה ↓</span></div>
+          <div class="rep"><span class="ic">📉</span><div><b>דוח תמותה וחריגות</b><span>מעקב אירועים והתראות · 30 ימים</span></div><span class="dl">הורדה ↓</span></div>
+          <div class="rep"><span class="ic">💰</span><div><b>דוח רווחיות מחזור</b><span>עלות מול תפוקה לכל לול</span></div><span class="dl">הורדה ↓</span></div>
+        </div>
+      </section>
+
+      <!-- INSIGHTS -->
+      <section class="screen" id="s-insights">
+        <div class="topbar"><div><h1>תובנות חכמות</h1><div class="sub">המערכת מנתחת את נתוני החווה וממליצה על פעולות</div></div><span class="tag g">7 תובנות חדשות</span></div>
+        <div class="pad">
+          <div class="ins-head">
+            <span class="spark">💡</span>
+            <div><b>AgroPulse זיהתה 7 הזדמנויות לשיפור השבוע</b><p>מבוסס על ניתוח 6 להקות · 50M+ נקודות נתונים · השוואה ל-3,500 מחזורים קודמים</p></div>
+          </div>
+          <div class="ins-grid">
+            <div class="insight opp" style="grid-column:1/-1;border:1.5px solid var(--accent)">
+              <div class="ihead"><span class="itype opp">☀️ המלצה עונתית</span><span class="conf">קיץ · יולי 2026 · ודאות 90%</span></div>
+              <h3>בתקופת הקיץ - כדאי לשווק בגיל מוקדם מ-35 ימים</h3>
+              <p>בחודשי הקיץ החום מעלה את יחס המרת המזון ואת התמותה בשבוע האחרון לגידול, כך שכל יום נוסף אחרי גיל 35 עולה יותר ותורם פחות למשקל. ניתוח המחזורים הקיציים שלך מראה שקיצור הגידול לגיל 33-34 שומר על רווחיות גבוהה יותר ומפחית סיכון בגלי חום. AgroPulse ממליצה להקדים את שיווק לולי הפטם הבוגרים בהתאם לתחזית מזג האוויר.</p>
+              <span class="impact">🐔 מומלץ להקדים: לול 9 (גיל 35) ולול 1 (גיל 32) · חיסכון מזון וסיכון מוערך: ~14,000 ₪</span>
+              <div class="act"><button class="go">בנה לוח שיווק קיצי</button><button class="dis">הצג ניתוח מלא</button></div>
+            </div>
+            <div class="insight opp" style="grid-column:1/-1;border:1.5px solid #8b5cf6">
+              <div class="ihead"><span class="itype predict">🏭 אופטימיזציית שרשרת אספקה</span><span class="conf">מבוסס 3,500 מחזורים · ודאות 88%</span></div>
+              <h3>כדאי לשלב את חוות "עוף העמק" עם מכון התערובת "תערובות הגליל"</h3>
+              <p>הצלבת נתוני הביצועים מראה שלהקות בחוות "עוף העמק" משיגות יחס המרת מזון טוב ב-9% ואחידות גבוהה יותר כשהן מוזנות בתערובת ממכון "תערובות הגליל", לעומת הספק הנוכחי. ההתאמה בולטת במיוחד בפטם בקיץ, כנראה בזכות הרכב אנרגטי שמתאים יותר לתנאי החום. AgroPulse ממליצה לנתב את הזמנות המזון של החווה הזו למכון זה במחזורים הקרובים.</p>
+              <span class="impact">🔗 התאמת חווה↔מכון · שיפור FCR צפוי: 9% · חיסכון שנתי מוערך: ~62,000 ₪</span>
+              <div class="act"><button class="go">נתב הזמנות למכון המומלץ</button><button class="dis">השווה מכונים</button></div>
+            </div>
+            <div class="insight predict">
+              <div class="ihead"><span class="itype predict">🔮 חיזוי</span><span class="conf">ודאות 87%</span></div>
+              <h3>צפי לחריגת תמותה בלול 4 תוך 48 שעות</h3>
+              <p>קצב התמותה בלול 4 עלה ב-2.1% וחורג מהדפוס הרגיל. על סמך מחזורים דומים, ללא התערבות צפויה עלייה נוספת בימים הקרובים.</p>
+              <span class="impact">📉 מניעת אובדן צפוי: ~510 עופות</span>
+              <div class="act"><button class="go">בדוק אקלים והזנה</button><button class="dis">התעלם</button></div>
+            </div>
+            <div class="insight opp">
+              <div class="ihead"><span class="itype opp">🌱 הזדמנות</span><span class="conf">ודאות 92%</span></div>
+              <h3>חיסכון במזון - לול 9 מוכן לשיווק 3 ימים מוקדם</h3>
+              <p>לול 9 הגיע למשקל היעד לפני הזמן ויחס ההמרה מתחיל לרדת. שיווק עכשיו יחסוך מזון מבלי לפגוע במשקל.</p>
+              <span class="impact">💰 חיסכון מוערך: ~8,400 ₪ במזון</span>
+              <div class="act"><button class="go">תזמן שיווק</button><button class="dis">התעלם</button></div>
+            </div>
+            <div class="insight pattern">
+              <div class="ihead"><span class="itype pattern">🔁 דפוס</span><span class="conf">מבוסס 12 מחזורים</span></div>
+              <h3>תמותה עולה ביום שאחרי גל חום</h3>
+              <p>בלולים 2 ו-4 מזוהה קשר עקבי בין ימים בהם הטמפרטורה חצתה 31°C לבין עלייה בתמותה למחרת. שווה להקדים איוורור בימים חמים.</p>
+              <span class="impact">🌡 המלצה: הפעלת קירור מקדים אוטומטי</span>
+              <div class="act"><button class="go">הגדר כלל אוטומטי</button><button class="dis">התעלם</button></div>
+            </div>
+            <div class="insight warn">
+              <div class="ihead"><span class="itype warn">⚠ אזהרה</span><span class="conf">ודאות 79%</span></div>
+              <h3>אחידות המשקל בלול 7 במגמת ירידה</h3>
+              <p>פיזור המשקלים בלול 7 (פרגיות) התרחב ב-6% בשלושת הימים האחרונים - סימן אפשרי לתחרות על מזון או בעיית זמינות שלוחות.</p>
+              <span class="impact">🥣 בדיקה: זמינות מזון ומים בשלוחות</span>
+              <div class="act"><button class="go">פתח פירוט לול 7</button><button class="dis">התעלם</button></div>
+            </div>
+            <div class="insight opp" style="grid-column:1/-1">
+              <div class="ihead"><span class="itype opp">📊 השוואה</span><span class="conf">מול ממוצע החווה שלך</span></div>
+              <h3>יחס המרת המזון שלך טוב ב-11% מהממוצע ההיסטורי</h3>
+              <p>מחזור 128 מציג FCR של 1.58 לעומת ממוצע של 1.77 ב-4 המחזורים הקודמים. השילוב של הזנה מבוקרת ואקלים יציב מוכיח את עצמו - כדאי לשמר את הפרוטוקול הזה גם במחזור הבא.</p>
+              <span class="impact">✅ שיפור מצטבר ברווחיות המחזור: כ-6.2%</span>
+              <div class="act"><button class="go">שמור כפרוטוקול מומלץ</button><button class="dis">הצג ניתוח מלא</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALERTS -->
+      <section class="screen" id="s-alerts">
+        <div class="topbar"><div><h1>התראות</h1><div class="sub">זיהוי חריגות בזמן אמת</div></div><span class="tag" style="color:var(--warn);background:var(--warn-soft)">3 פתוחות</span></div>
+        <div class="pad">
+          <div class="alert hi"><span class="ai">!</span><div><b>תמותה חריגה - לול 4</b><p>עלייה של 2.1% בתמותה ב-24 השעות האחרונות. מומלץ לבדוק אקלים והזנה.</p></div><span class="when">לפני 6 דק'</span></div>
+          <div class="alert md"><span class="ai">⚠</span><div><b>טמפרטורה מעל הטווח - לול 2</b><p>הטמפרטורה עלתה ל-32°C. בקרת האקלים בפעולה.</p></div><span class="when">לפני 40 דק'</span></div>
+          <div class="alert md"><span class="ai">⚠</span><div><b>צריכת מים מתחת לצפוי - לול 7</b><p>ירידה של 8% בצריכת המים. כדאי לוודא זרימה בשלוחות.</p></div><span class="when">לפני שעה</span></div>
+          <div class="alert lo"><span class="ai">✓</span><div><b>יעד המרת מזון הושג - מחזור 128</b><p>FCR הגיע ל-1.58, טוב מהיעד שהוגדר.</p></div><span class="when">היום, 08:14</span></div>
+        </div>
+      </section>
+
+      <!-- tour overlay elements -->
+      <div class="spot" id="spot"></div>
+      <div class="tourtip" id="tip"><b id="tipTitle"></b><span id="tipText"></span><div class="step" id="tipStep"></div></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const items=[...document.querySelectorAll('.nav-item')];
+const screens={dashboard:'s-dashboard',flocks:'s-flocks',analysis:'s-analysis',reports:'s-reports',insights:'s-insights',alerts:'s-alerts'};
+const url=document.getElementById('url');
+const main=document.getElementById('main');
+
+function go(screen,urlkey){
+  Object.values(screens).forEach(id=>document.getElementById(id).classList.remove('show'));
+  const target=document.getElementById(screens[screen]);
+  target.classList.add('show');
+  items.forEach(i=>i.classList.toggle('active',i.dataset.screen===screen && i.dataset.url===(urlkey||screen)));
+  // if settings clicked keep dashboard visible but highlight settings
+  url.textContent='app.agropulse.io/'+(urlkey||screen);
+  main.scrollTop=0;
+}
+items.forEach(it=>it.addEventListener('click',()=>{if(tourOn)stopTour();go(it.dataset.screen,it.dataset.url)}));
+
+/* ---------- AUTO TOUR (like a video) ---------- */
+const tip=document.getElementById('tip'),spot=document.getElementById('spot');
+const tipTitle=document.getElementById('tipTitle'),tipText=document.getElementById('tipText'),tipStep=document.getElementById('tipStep');
+const btn=document.getElementById('tourBtn'),progress=document.getElementById('progress'),progFill=document.getElementById('progFill');
+const app=document.getElementById('app');
+
+const tour=[
+  {screen:'dashboard',url:'dashboard',sel:'#kpiwrap',title:'סקירה כללית',text:'מרכז הבקרה - כל מדדי המפתח של החווה במבט אחד: שרידות, משקל, המרה והתראות.'},
+  {screen:'dashboard',url:'dashboard',sel:'.bars',title:'גרפים חיים',text:'גדילת המשקל מוצגת מול היעד לאורך המחזור, עם עדכון אוטומטי מהשטח.'},
+  {screen:'flocks',url:'flocks',sel:'table',title:'מעקב להקות',text:'כל להקה, לול ומחזור במקום אחד. שימו לב שלול 4 מסומן כחריגה.'},
+  {screen:'analysis',url:'analytics',sel:'.linechart',title:'ניתוח ביצועים',text:'השוואת ביצועים בפועל מול יעד ומול מחזורים קודמים - כאן מזהים מגמות.'},
+  {screen:'reports',url:'reports',sel:'.rep',title:'דוחות בלחיצה',text:'הפקת דוחות מותאמים - סיכום מחזור, מזון, רווחיות ועוד - והורדה מיידית.'},
+  {screen:'insights',url:'insights',sel:'.insight.predict',title:'תובנות חכמות',text:'לב המערכת: AgroPulse לא רק מציגה נתונים אלא ממליצה על פעולות - חיזוי, זיהוי הזדמנויות ודפוסים.'},
+  {screen:'alerts',url:'alerts',sel:'.alert.hi',title:'התראות בזמן אמת',text:'המערכת מזהה חריגות ומתריעה מיד - כדי שתטפלו לפני שהבעיה מתרחבת.'}
+];
+let tourOn=false,idx=0,timer=null;
+
+function positionTour(step){
+  const el=document.querySelector(step.sel);
+  if(!el)return;
+  const ar=app.getBoundingClientRect(), r=el.getBoundingClientRect();
+  const top=r.top-ar.top, left=r.left-ar.left;
+  spot.style.top=(top-6)+'px';spot.style.left=(left-6)+'px';
+  spot.style.width=(r.width+12)+'px';spot.style.height=(r.height+12)+'px';
+  spot.classList.add('show');
+  let tipTop=top+r.height+14;
+  tip.style.top=tipTop+'px';
+  let tipLeft=Math.min(Math.max(left,14),ar.width-290);
+  tip.style.left=tipLeft+'px';
+  tipTitle.textContent=step.title;tipText.textContent=step.text;
+  tipStep.textContent='שלב '+(idx+1)+' מתוך '+tour.length;
+  tip.classList.add('show');
+}
+function playStep(){
+  const step=tour[idx];
+  go(step.screen,step.url);
+  progFill.style.transition='none';progFill.style.width='0';
+  setTimeout(()=>{positionTour(step);progFill.style.transition='width 3.4s linear';progFill.style.width='100%';},420);
+  timer=setTimeout(()=>{idx++; idx<tour.length?playStep():stopTour(true);},3800);
+}
+function startTour(){
+  tourOn=true;idx=0;btn.textContent='■ עצור סיור';btn.classList.add('stop');progress.style.display='block';
+  playStep();
+}
+function stopTour(finished){
+  tourOn=false;clearTimeout(timer);
+  spot.classList.remove('show');tip.classList.remove('show');progress.style.display='none';progFill.style.width='0';
+  btn.textContent='▶ הפעל סיור';btn.classList.remove('stop');
+  if(finished)go('dashboard','dashboard');
+}
+btn.addEventListener('click',()=>tourOn?stopTour():startTour());
+window.addEventListener('resize',()=>{if(tourOn)positionTour(tour[idx])});
+</script>
+</body>
+</html>

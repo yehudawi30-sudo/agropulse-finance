@@ -1,0 +1,9 @@
+{
+  "name": "agropulse-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AgroPulse marketing site - static files served with compression and cache headers",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}
